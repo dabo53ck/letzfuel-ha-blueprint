@@ -9,7 +9,6 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import load_yaml
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from .conftest import (
     ANNOUNCED,
@@ -27,6 +26,7 @@ from .conftest import (
     announced,
     settle,
 )
+from .ha_testing import async_fire_time_changed
 
 CUSTOM = [
     {

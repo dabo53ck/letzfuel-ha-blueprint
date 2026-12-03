@@ -1,4 +1,7 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-addopts = "-q"
+# respx's pytest plugin imports httpx. If pytest loads it before Home
+# Assistant (the order depends on the install), Home Assistant 2026.12 and
+# newer stop with "httpx was already imported". The tests do not use respx.
+addopts = "-q -p no:respx"
