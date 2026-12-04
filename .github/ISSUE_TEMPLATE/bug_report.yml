@@ -1,6 +1,6 @@
 name: Bug report
 description: The blueprint does not behave as expected
-labels: ["bug"]
+labels: ["bug", "needs triage"]
 body:
   - type: markdown
     attributes:
@@ -8,6 +8,20 @@ body:
         Wrong prices, missing sensors or events belong to the
         [LëtzFuel HA integration](https://github.com/dabo53ck/letzfuel-ha-luxembourg-fuel-monitor/issues).
         Everything about this blueprint is welcome here.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part is affected?
+      options:
+        - Reminder (when the refuel reminder comes or stays quiet)
+        - Buttons (Refuelled, Later and Navigate)
+        - Own actions (your actions on the integration's events)
+        - Texts (titles, messages and languages)
+        - Inputs (import, blueprint settings)
+        - Documentation
+        - Not sure
+    validations:
+      required: true
   - type: textarea
     id: what
     attributes:
@@ -19,20 +33,21 @@ body:
     id: ha_version
     attributes:
       label: Home Assistant version
+      description: Settings → About, e.g. `2026.12.0`.
     validations:
       required: true
   - type: input
     id: integration_version
     attributes:
       label: LëtzFuel HA version
-      description: Shown in HACS.
+      description: Shown in the Marketplace (HACS), e.g. `0.3.0`.
     validations:
       required: true
   - type: input
     id: blueprint_version
     attributes:
       label: Blueprint version
-      description: Shown in the badge at the top of the blueprint description, for example `v0.1.0`.
+      description: Shown in the header of the blueprint description, for example `v0.2.0`.
     validations:
       required: true
   - type: textarea
@@ -40,8 +55,9 @@ body:
     attributes:
       label: Automation trace
       description: >
-        Settings → Automations and scenes → your automation → ⋮ → Traces. Pick the
-        run in question, open **Download trace** and paste the JSON.
+        Settings → Automations & Scenes → your automation → ⋮ → Traces. Pick the
+        run in question, open **Download trace** and paste the JSON. The trigger
+        and the timestamps are what matters most.
       render: json
   - type: textarea
     id: config

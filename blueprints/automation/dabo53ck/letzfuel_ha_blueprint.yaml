@@ -1,27 +1,24 @@
 blueprint:
   name: LëtzFuel HA Blueprint
-  description: >-
+  description: |-
+    # LëtzFuel HA Blueprint
+
     ![Version](https://img.shields.io/badge/version-v0.2.0--rc.1-blue) &nbsp;&nbsp;&nbsp; [![GitHub](https://img.shields.io/badge/GitHub-Repository-black)](https://github.com/dabo53ck/letzfuel-ha-blueprint) &nbsp;&nbsp;&nbsp; [![Issues](https://img.shields.io/badge/Issues-red)](https://github.com/dabo53ck/letzfuel-ha-blueprint/issues)
 
+    Adds what the [LëtzFuel HA](https://github.com/dabo53ck/letzfuel-ha-luxembourg-fuel-monitor) integration's own notifications don't do: a refuel reminder with buttons, and your own actions on its events. Needs LëtzFuel HA 0.3.0 or newer.
 
-    Adds what the [LëtzFuel HA](https://github.com/dabo53ck/letzfuel-ha-luxembourg-fuel-monitor)
-    integration's own notifications don't do. Needs LëtzFuel HA 0.3.0 or
-    newer.
+    <details><summary>Key Features</summary>
 
+    • **Refuel reminder:** while the recommendation is "Refuel today", when you leave a place, when the car starts moving or at set times
+    • **Price-drop day:** optionally also on a day the price dropped, when leaving a place or when the car starts moving
+    • **Buttons:** *Refuelled*, *Later* and *Navigate* (petrol stations nearby or your own station, in Google Maps, Waze or Apple Maps)
+    • **Stays quiet:** once you have refuelled, with your car's fuel level or a refuelled-today helper
+    • **Own actions:** any actions (Telegram, a script, a light) when a price is announced or corrected, a new price is in effect, the recommendation changes or a price drops below a target
+    • **Six languages:** English, German, French, Lëtzebuergesch, Português and Italiano
 
-    **Refuel reminder**: while the recommendation is "Refuel today" (and, if
-    you like, on a day the price dropped), remind you when it matters: when
-    you leave a place, when the car starts moving or at set times, with the
-    buttons *Refuelled*, *Later* and *Navigate*.
+    </details>
 
-
-    **Own actions**: run any actions (Telegram, a script, a light) on the
-    integration's events: price announced or corrected, new price in effect,
-    recommendation changed, price below a target.
-
-
-    Full documentation:
-    https://github.com/dabo53ck/letzfuel-ha-blueprint#readme
+    Full documentation: [README](https://github.com/dabo53ck/letzfuel-ha-blueprint#readme)
   domain: automation
   author: dabo53ck
   source_url: https://github.com/dabo53ck/letzfuel-ha-blueprint/blob/main/blueprints/automation/dabo53ck/letzfuel_ha_blueprint.yaml
@@ -153,7 +150,7 @@ blueprint:
           name: Refuelled-today helper (optional)
           description: >-
             A Toggle helper (`input_boolean`) you create yourself under
-            Settings → Devices and services → Helpers. *Refuelled* turns it on and
+            Settings → Devices & services → Helpers. *Refuelled* turns it on and
             stops the reminders for the day; it turns off again when the next
             reminder day starts ("Refuel today", or a price-drop day if you
             turned that on). Refuelled on a price-drop day also counts for a
