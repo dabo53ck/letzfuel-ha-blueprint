@@ -1,8 +1,10 @@
 # Changelog
 
-All notable changes to this blueprint are documented here. The format loosely
-follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
-[SemVer](https://semver.org/).
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
+[SemVer](https://semver.org/) with release candidates such as `v0.1.0-rc.1`.
+
+## [Unreleased]
 
 ## [v0.2.0-rc.1] - 2026-11-28
 

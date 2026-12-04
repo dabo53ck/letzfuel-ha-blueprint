@@ -1,12 +1,26 @@
 name: Feature request
 description: Suggest an idea or improvement
-labels: ["enhancement"]
+labels: ["enhancement", "needs triage"]
 body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part is this about?
+      options:
+        - Reminder (when the refuel reminder comes or stays quiet)
+        - Buttons (Refuelled, Later and Navigate)
+        - Own actions (your actions on the integration's events)
+        - Texts (titles, messages and languages)
+        - Inputs (import, blueprint settings)
+        - Documentation
+        - Not sure
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
       label: What problem would this solve?
-      description: The use case or frustration behind the request, not just the solution.
+      description: The situation or frustration behind the request, not just the solution.
     validations:
       required: true
   - type: textarea
