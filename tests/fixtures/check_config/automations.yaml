@@ -52,3 +52,7 @@
         - action: persistent_notification.create
           data:
             message: "{{ fuel }} {{ price }}"
+      entity_recommendation: sensor.letzfuel_ha_refuel_recommendation
+      entity_diesel: sensor.letzfuel_ha_diesel_price
+      entity_sp95: sensor.letzfuel_ha_sp95_e10_price
+      entity_sp98: sensor.letzfuel_ha_sp98_price

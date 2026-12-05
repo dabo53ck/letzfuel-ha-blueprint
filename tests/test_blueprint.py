@@ -617,3 +617,100 @@ class TestReminderOnAPriceDropDay:
             c for c in fuel.calls.notify if c.data["message"] != "clear_notification"
         ]
         assert after == sent
+
+
+#: Entity ids someone gave the integration's sensors by hand.
+RENAMED_RECOMMENDATION = "sensor.fuel_advice"
+RENAMED_SP98 = "sensor.letzfuel_ha_sp98_e5_price"
+
+
+class TestRenamedEntities:
+    """The integration's entities under other ids, picked in the inputs."""
+
+    async def test_reminder(self, setup_blueprint: Any, fuel: Fuel) -> None:
+        await setup_blueprint(
+            reminder_enabled=True,
+            entity_recommendation=RENAMED_RECOMMENDATION,
+            **LEAVE_HOME,
+        )
+        await fuel.recommend("refuel_today", RENAMED_RECOMMENDATION)
+
+        await fuel.state(PERSON, "not_home")
+
+        assert len(fuel.calls.notify) == 1
+        data = fuel.calls.notify[0].data
+        assert data["message"].split("\n") == [
+            "DIESEL: 2.057 €/L today, 2.100 €/L tomorrow (+4.3 ct/L)",
+            "A full tank saves about 2.71 €",
+        ]
+        assert data["data"]["entity_id"] == RENAMED_RECOMMENDATION
+
+    async def test_the_default_recommendation_is_no_longer_read(
+        self, setup_blueprint: Any, fuel: Fuel
+    ) -> None:
+        await setup_blueprint(
+            reminder_enabled=True,
+            rec_actions=CUSTOM,
+            entity_recommendation=RENAMED_RECOMMENDATION,
+            **LEAVE_HOME,
+        )
+        await fuel.recommend("wait")
+        await fuel.recommend("refuel_today")
+
+        await fuel.state(PERSON, "not_home")
+
+        assert fuel.calls.notify == []
+        assert fuel.calls.custom == []
+
+    async def test_recommendation_changed(
+        self, setup_blueprint: Any, fuel: Fuel
+    ) -> None:
+        await setup_blueprint(
+            rec_actions=CUSTOM, entity_recommendation=RENAMED_RECOMMENDATION
+        )
+
+        await fuel.recommend("wait", RENAMED_RECOMMENDATION)
+        await fuel.recommend("refuel_today", RENAMED_RECOMMENDATION)
+
+        assert [call.data for call in fuel.calls.custom] == [
+            {
+                "type": "recommendation",
+                "title": "Refuel recommendation",
+                "message": "Refuel today\nA full tank saves about 2.71 €",
+            }
+        ]
+
+    async def test_price_target(self, setup_blueprint: Any, fuel: Fuel) -> None:
+        await setup_blueprint(
+            threshold_actions=CUSTOM,
+            threshold_below=2.0,
+            events_fuels=["sp98"],
+            entity_sp98=RENAMED_SP98,
+        )
+        await fuel.state(RENAMED_SP98, "2.05")
+
+        await fuel.state(RENAMED_SP98, "1.95")
+
+        assert fuel.calls.custom[0].data == {
+            "type": "threshold",
+            "title": "Price below your target",
+            "message": "SP98 is at 1.950 €/L (target: below 2.000)",
+        }
+
+    async def test_primary_fuel_follows_the_renamed_recommendation(
+        self, setup_blueprint: Any, fuel: Fuel
+    ) -> None:
+        await setup_blueprint(
+            threshold_actions=CUSTOM,
+            threshold_below=2.0,
+            entity_recommendation=RENAMED_RECOMMENDATION,
+            entity_diesel="sensor.diesel",
+        )
+        await fuel.recommend("wait", RENAMED_RECOMMENDATION)
+        await fuel.state("sensor.diesel", "2.05")
+
+        await fuel.state("sensor.diesel", "1.95")
+
+        assert fuel.calls.custom[0].data["message"] == (
+            "Diesel is at 1.950 €/L (target: below 2.000)"
+        )
