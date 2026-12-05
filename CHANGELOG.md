@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.0-rc.1] - 2026-12-05
+
 ### Added
 
 - **Renamed integration entities can be picked.** New section *Integration

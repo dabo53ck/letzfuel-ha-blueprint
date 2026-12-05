@@ -3,7 +3,7 @@ blueprint:
   description: |-
     # LëtzFuel HA Blueprint
 
-    ![Version](https://img.shields.io/badge/version-v0.2.0-blue) &nbsp;&nbsp;&nbsp; [![GitHub](https://img.shields.io/badge/GitHub-Repository-black)](https://github.com/dabo53ck/letzfuel-ha-blueprint) &nbsp;&nbsp;&nbsp; [![Issues](https://img.shields.io/badge/Issues-red)](https://github.com/dabo53ck/letzfuel-ha-blueprint/issues)
+    ![Version](https://img.shields.io/badge/version-v0.3.0--rc.1-blue) &nbsp;&nbsp;&nbsp; [![GitHub](https://img.shields.io/badge/GitHub-Repository-black)](https://github.com/dabo53ck/letzfuel-ha-blueprint) &nbsp;&nbsp;&nbsp; [![Issues](https://img.shields.io/badge/Issues-red)](https://github.com/dabo53ck/letzfuel-ha-blueprint/issues)
 
     Adds what the [LëtzFuel HA](https://github.com/dabo53ck/letzfuel-ha-luxembourg-fuel-monitor) integration's own notifications don't do: a refuel reminder with buttons, and your own actions on its events. Needs LëtzFuel HA 0.3.0 or newer.
 
