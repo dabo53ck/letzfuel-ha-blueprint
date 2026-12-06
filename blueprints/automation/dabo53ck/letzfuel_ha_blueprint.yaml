@@ -3,7 +3,7 @@ blueprint:
   description: |-
     # LëtzFuel HA Blueprint
 
-    ![Version](https://img.shields.io/badge/version-v0.2.0-blue) &nbsp;&nbsp;&nbsp; [![GitHub](https://img.shields.io/badge/GitHub-Repository-black)](https://github.com/dabo53ck/letzfuel-ha-blueprint) &nbsp;&nbsp;&nbsp; [![Issues](https://img.shields.io/badge/Issues-red)](https://github.com/dabo53ck/letzfuel-ha-blueprint/issues)
+    ![Version](https://img.shields.io/badge/version-v0.3.0-blue) &nbsp;&nbsp;&nbsp; [![GitHub](https://img.shields.io/badge/GitHub-Repository-black)](https://github.com/dabo53ck/letzfuel-ha-blueprint) &nbsp;&nbsp;&nbsp; [![Issues](https://img.shields.io/badge/Issues-red)](https://github.com/dabo53ck/letzfuel-ha-blueprint/issues)
 
     Adds what the [LëtzFuel HA](https://github.com/dabo53ck/letzfuel-ha-luxembourg-fuel-monitor) integration's own notifications don't do: a refuel reminder with buttons, and your own actions on its events. Needs LëtzFuel HA 0.3.0 or newer.
 
@@ -330,6 +330,48 @@ blueprint:
           selector:
             action: {}
 
+    entities:
+      name: Integration entities
+      icon: mdi:identifier
+      description: >-
+        **Only change these if you renamed the integration's entities.** The
+        blueprint finds LëtzFuel HA's sensors by their default entity IDs. If
+        you gave one another ID, pick it here.
+      collapsed: true
+      input:
+        entity_recommendation:
+          name: Refuel recommendation
+          description: "Default: `sensor.letzfuel_ha_refuel_recommendation`."
+          default: sensor.letzfuel_ha_refuel_recommendation
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+        entity_diesel:
+          name: Diesel price
+          description: "Default: `sensor.letzfuel_ha_diesel_price`."
+          default: sensor.letzfuel_ha_diesel_price
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+        entity_sp95:
+          name: SP95 (E10) price
+          description: "Default: `sensor.letzfuel_ha_sp95_e10_price`."
+          default: sensor.letzfuel_ha_sp95_e10_price
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+        entity_sp98:
+          name: SP98 price
+          description: "Default: `sensor.letzfuel_ha_sp98_price`."
+          default: sensor.letzfuel_ha_sp98_price
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+
 mode: parallel
 max: 20
 max_exceeded: silent
@@ -361,7 +403,7 @@ triggers:
       {% if ns.v | count > 0 %}{{ now().strftime('%H:%M') in ns.v }}{% else %}false{% endif %}
   - trigger: state
     id: recommend
-    entity_id: sensor.letzfuel_ha_refuel_recommendation
+    entity_id: !input entity_recommendation
     # A failed refresh makes the sensor `unavailable`; going there and coming
     # back is not a change of recommendation.
     not_from: [unavailable, unknown]
@@ -381,22 +423,25 @@ triggers:
   - trigger: template
     id: threshold_diesel
     value_template: >-
-      {{ below > 0 and has_value('sensor.letzfuel_ha_diesel_price')
-         and states('sensor.letzfuel_ha_diesel_price') | float < below }}
+      {{ below > 0 and has_value(entity_diesel)
+         and states(entity_diesel) | float < below }}
   - trigger: template
     id: threshold_sp95
     value_template: >-
-      {{ below > 0 and has_value('sensor.letzfuel_ha_sp95_e10_price')
-         and states('sensor.letzfuel_ha_sp95_e10_price') | float < below }}
+      {{ below > 0 and has_value(entity_sp95)
+         and states(entity_sp95) | float < below }}
   - trigger: template
     id: threshold_sp98
     value_template: >-
-      {{ below > 0 and has_value('sensor.letzfuel_ha_sp98_price')
-         and states('sensor.letzfuel_ha_sp98_price') | float < below }}
+      {{ below > 0 and has_value(entity_sp98)
+         and states(entity_sp98) | float < below }}
 
 trigger_variables:
   below: !input threshold_below
   reminder_times: !input reminder_times
+  entity_diesel: !input entity_diesel
+  entity_sp95: !input entity_sp95
+  entity_sp98: !input entity_sp98
 
 variables:
   # --- input aliases (!input cannot be used inside a template) ---
@@ -426,9 +471,9 @@ variables:
   threshold_actions: !input threshold_actions
 
   # --- computed ---
-  #: Same entity as the `recommend` trigger; triggers are evaluated before
-  #: `variables:`, so the trigger can't reference this.
-  rec_entity: sensor.letzfuel_ha_refuel_recommendation
+  #: Same entity as the `recommend` trigger, which takes the input itself:
+  #: a state trigger can't render a template for its entity.
+  rec_entity: !input entity_recommendation
   primary_fuel: "{{ state_attr(rec_entity, 'primary_fuel') or 'diesel' }}"
   #: The selected fuels, with "primary" resolved.
   wanted_fuels: >-
@@ -767,9 +812,8 @@ actions:
               notification_type: threshold
               fuel: "{{ trigger.id.replace('threshold_', '') }}"
               price_entity: >-
-                {{ {'diesel': 'sensor.letzfuel_ha_diesel_price',
-                    'sp95': 'sensor.letzfuel_ha_sp95_e10_price',
-                    'sp98': 'sensor.letzfuel_ha_sp98_price'}[fuel] }}
+                {{ {'diesel': entity_diesel, 'sp95': entity_sp95,
+                    'sp98': entity_sp98}[fuel] }}
               price: "{{ states(price_entity) | float(0) }}"
               title: "{{ strings.threshold_title }}"
               message: >-

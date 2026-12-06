@@ -249,6 +249,24 @@ Example, send the announcements to Telegram:
 Português or Italiano. The blueprint's input labels always stay English,
 because Home Assistant can't translate a blueprint's own UI.
 
+## Integration entities
+
+**Only change these if you renamed the integration's entities.** The blueprint
+finds LëtzFuel HA's sensors by the entity IDs the integration gives them, so
+there is nothing to pick. If you gave one another entity ID, pick it here.
+
+| Input | Default |
+| --- | --- |
+| *Refuel recommendation* | `sensor.letzfuel_ha_refuel_recommendation` |
+| *Diesel price* | `sensor.letzfuel_ha_diesel_price` |
+| *SP95 (E10) price* | `sensor.letzfuel_ha_sp95_e10_price` |
+| *SP98 price* | `sensor.letzfuel_ha_sp98_price` |
+
+The recommendation drives the reminder and **Recommendation changed**. The
+three prices are only used for **Price below the target**. Home Assistant
+does not warn about a renamed price sensor: until you pick it here, the
+target for that fuel just never runs.
+
 ## Troubleshooting
 
 - **No reminder:** it is not "Refuel today" (no price rise announced for
@@ -269,10 +287,10 @@ because Home Assistant can't translate a blueprint's own UI.
   the target price is 0. Check the events in **Developer tools → Events**
   (`letzfuel_ha_price_change_announced`, `letzfuel_ha_price_change_corrected`,
   `letzfuel_ha_price_changed`).
-- **Nothing at all, not even own actions:** the integration's entities were
-  renamed. The blueprint uses their entity IDs as LëtzFuel HA creates them
-  (`sensor.letzfuel_ha_refuel_recommendation`, `sensor.letzfuel_ha_diesel_price`,
-  `…_sp95_e10_price`, `…_sp98_price`).
+- **No reminder, no "Recommendation changed" and no price target, or Home
+  Assistant reports an unknown entity in the automation:** the integration's
+  entities were renamed. Pick yours under
+  [Integration entities](#integration-entities).
 - **Every notification arrives twice:** you still have an automation from the
   old *LëtzFuel HA - Notifications* blueprint next to the integration's
   recipients, see [docs/migration.md](docs/migration.md).

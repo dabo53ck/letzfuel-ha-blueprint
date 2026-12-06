@@ -93,13 +93,13 @@ class Fuel:
         self.hass.states.async_set(entity_id, value, attributes)
         await settle(self.hass)
 
-    async def recommend(self, value: str) -> None:
+    async def recommend(self, value: str, entity_id: str = RECOMMENDATION) -> None:
         """Set the recommendation, with the attributes the integration gives it.
 
         On a price-drop day there is no price for tomorrow yet.
         """
         attributes = DROPPED_ATTRIBUTES if value == "price_dropped" else REC_ATTRIBUTES
-        await self.state(RECOMMENDATION, value, attributes)
+        await self.state(entity_id, value, attributes)
 
     async def press(self, action: str) -> None:
         """Tap a notification button."""

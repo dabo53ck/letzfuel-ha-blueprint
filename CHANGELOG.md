@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.0] - 2026-12-06
+
+### Added
+
+- **Renamed integration entities can be picked.** New section *Integration
+  entities* with four inputs: *Refuel recommendation*, *Diesel price*,
+  *SP95 (E10) price* and *SP98 price*
+  ([#6](https://github.com/dabo53ck/letzfuel-ha-blueprint/issues/6)). They
+  are pre-filled with the entity IDs LëtzFuel HA gives its sensors, so
+  nothing changes unless you renamed one. Until now a renamed sensor was not
+  found.
+
 ## [v0.2.0] - 2026-12-04
 
 ### Added
