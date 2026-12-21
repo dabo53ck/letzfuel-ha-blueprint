@@ -28,6 +28,11 @@ jobs:
             python: "3.14"
             ha_constraint: "homeassistant>=2026.7.0,<2026.8.0"
             test_package: "pytest-homeassistant-custom-component>=0.13"
+            # Home Assistant pins habluetooth only in its package constraints,
+            # which pip doesn't apply, and the test package patches
+            # habluetooth.util.recover_adapter, gone since habluetooth 10. This is
+            # the version Home Assistant 2026.7.4's Bluetooth integration uses.
+            pins: "habluetooth==6.26.5"
           # Latest stable, with Home Assistant's own test package. It is
           # released together with every Home Assistant version and pins it
           # exactly; the lower bound keeps pip away from unrelated releases
@@ -35,12 +40,15 @@ jobs:
           - name: "HA latest"
             python: "3.14"
             ha_constraint: "homeassistant"
-            test_package: "pytest-homeassistant>=2026.11"
+            # The bluetooth extra pins habluetooth to the version this Home
+            # Assistant uses (see the pins of the minimum version above).
+            test_package: "pytest-homeassistant[bluetooth]>=2026.11"
+            pins: ""
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       # Never install both test packages: their fixtures overlap.
-      - run: pip install "${{ matrix.ha_constraint }}" "${{ matrix.test_package }}" pytest-timeout pyyaml
+      - run: pip install "${{ matrix.ha_constraint }}" "${{ matrix.test_package }}" ${{ matrix.pins }} pytest-timeout pyyaml
       - run: pytest -v --timeout=60
