@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_system import METRIC_SYSTEM, US_CUSTOMARY_SYSTEM
 from homeassistant.util.yaml import load_yaml
 
 from .conftest import (
@@ -309,6 +310,246 @@ class TestReminder:
 
         assert fuel.calls.custom[0].data["type"] == "reminder"
         assert fuel.calls.custom[0].data["title"] == "Refuel today"
+
+
+class TestNestedZones:
+    """Zones inside other zones: an office inside a city.
+
+    The state of a person or tracker is the smallest zone it is in; the
+    attribute ``in_zones`` lists all of them, if the tracker knows them.
+    """
+
+    #: Name, distance from the centre of the city in degrees (0.01 is about
+    #: 1.1 km) and radius in metres. The mall sticks out of the city, work is
+    #: far away.
+    ZONES: ClassVar = {
+        "zone.city": ("City", 0, 5000),
+        "zone.office": ("Office", 0.01, 200),
+        "zone.home": ("Home", 0.02, 100),
+        "zone.mall": ("Mall", 0.045, 300),
+        "zone.work": ("Work", 0.5, 100),
+    }
+
+    CITY = ("City", ["zone.city"])
+    OFFICE = ("Office", ["zone.office", "zone.city"])
+    AWAY = ("not_home", [])
+
+    @staticmethod
+    def add_zone(
+        hass: HomeAssistant,
+        entity_id: str,
+        name: str,
+        offset: float,
+        radius: float,
+        passive: bool = False,
+    ) -> None:
+        """Create or replace a zone, ``offset`` degrees from the city's centre."""
+        hass.states.async_set(
+            entity_id,
+            "0",
+            {
+                "friendly_name": name,
+                "latitude": 10.0 + offset,
+                "longitude": 10.0,
+                "radius": radius,
+                "passive": passive,
+            },
+        )
+
+    @pytest.fixture
+    async def move(self, hass: HomeAssistant, setup_blueprint: Any, fuel: Fuel) -> Any:
+        """Set up a reminder for the zones and return a way to move around."""
+
+        async def _start(*zones: str, tracker: str = PERSON) -> Any:
+            await setup_blueprint(
+                reminder_enabled=True,
+                reminder_trackers=[tracker],
+                reminder_zones=list(zones),
+            )
+            for zone, (name, offset, radius) in self.ZONES.items():
+                self.add_zone(hass, zone, name, offset, radius)
+            await fuel.recommend("refuel_today")
+
+            async def _move(place: tuple[str, list[str] | None]) -> int:
+                """Go to a place; return how many reminders this one sent."""
+                before = len(fuel.calls.notify)
+                state, in_zones = place
+                await fuel.state(
+                    tracker, state, None if in_zones is None else {"in_zones": in_zones}
+                )
+                return len(fuel.calls.notify) - before
+
+            return _move
+
+        return _start
+
+    @pytest.mark.parametrize("tracker", [PERSON, "device_tracker.car"])
+    async def test_moves_inside_the_outer_zone(self, move: Any, tracker: str) -> None:
+        go = await move("zone.city", tracker=tracker)
+
+        assert await go(self.CITY) == 0
+        assert await go(self.OFFICE) == 0
+        assert await go(self.CITY) == 0
+        assert await go(self.AWAY) == 1
+
+    async def test_leaving_the_outer_zone_from_the_inner_one(self, move: Any) -> None:
+        go = await move("zone.city")
+
+        assert await go(self.OFFICE) == 0
+        assert await go(self.AWAY) == 1
+
+    async def test_leaving_the_inner_zone(self, move: Any) -> None:
+        go = await move("zone.office")
+
+        assert await go(self.CITY) == 0
+        assert await go(self.OFFICE) == 0
+        assert await go(self.CITY) == 1
+        assert await go(self.AWAY) == 0
+
+    async def test_both_zones_picked(self, move: Any) -> None:
+        go = await move("zone.city", "zone.office")
+
+        assert await go(self.CITY) == 0
+        assert await go(self.OFFICE) == 0
+        assert await go(self.CITY) == 1
+        assert await go(self.AWAY) == 1
+
+    async def test_home_inside_the_outer_zone(self, move: Any) -> None:
+        go = await move("zone.city")
+
+        assert await go(self.CITY) == 0
+        assert await go(("home", ["zone.home", "zone.city"])) == 0
+        assert await go(("Work", ["zone.work"])) == 1
+
+    @pytest.mark.parametrize("missing", [None, []])
+    async def test_without_a_zone_list(
+        self, move: Any, missing: list[str] | None
+    ) -> None:
+        """Older trackers only report the name of the place."""
+        go = await move("zone.city")
+
+        assert await go(("City", missing)) == 0
+        assert await go(self.CITY) == 0
+        assert await go(("Office", missing)) == 0
+        assert await go(("City", missing)) == 0
+        assert await go(("not_home", missing)) == 1
+        assert await go(("home", missing)) == 0
+        assert await go(("Work", missing)) == 1
+
+    @pytest.mark.parametrize("units", [METRIC_SYSTEM, US_CUSTOMARY_SYSTEM])
+    async def test_a_place_that_sticks_out(
+        self, hass: HomeAssistant, move: Any, units: Any
+    ) -> None:
+        """Only a zone completely inside belongs to the outer one."""
+        hass.config.units = units
+        go = await move("zone.city")
+
+        assert await go(self.CITY) == 0
+        assert await go(self.OFFICE) == 0
+        assert await go(self.CITY) == 0
+        assert await go(("Mall", ["zone.mall", "zone.city"])) == 1
+        assert await go(self.AWAY) == 0
+
+    async def test_imprecise_position(self, move: Any) -> None:
+        """A rough position lists zones nearby that nobody went to."""
+        go = await move("zone.office")
+
+        assert await go(("home", ["zone.home", "zone.office", "zone.city"])) == 0
+        assert await go(self.AWAY) == 0
+        assert await go(self.OFFICE) == 0
+        assert await go(("home", ["zone.home", "zone.office", "zone.city"])) == 1
+
+    async def test_two_zones_with_the_same_name(
+        self, hass: HomeAssistant, move: Any
+    ) -> None:
+        """The name doesn't tell which one it is, so nothing is certain."""
+        go = await move("zone.city")
+        self.add_zone(hass, "zone.office_2", "Office", 0.6, 200)
+
+        assert await go(("Office", None)) == 0
+        assert await go(self.AWAY) == 0
+
+    async def test_not_home_wins_over_the_zone_list(self, move: Any) -> None:
+        """Some trackers say they left while still sending the old position."""
+        go = await move("zone.home")
+
+        assert await go(("home", ["zone.home", "zone.city"])) == 0
+        assert await go(("not_home", ["zone.home", "zone.city"])) == 1
+        assert await go(("Work", ["zone.work"])) == 0
+
+    @pytest.mark.parametrize(
+        "after", [["zone.city"], ["zone.office", "zone.city"]], ids=["new", "old"]
+    )
+    async def test_not_home_means_the_place_named_before(
+        self, move: Any, after: list[str]
+    ) -> None:
+        """Such a tracker left the office, whatever position it sends; not the city."""
+        go = await move("zone.city")
+
+        assert await go(self.OFFICE) == 0
+        assert await go(("not_home", after)) == 0
+
+    async def test_vague_position_when_leaving(self, move: Any) -> None:
+        """A tracker that only knows "somewhere in the city" lists all its zones."""
+        go = await move("zone.home")
+
+        assert await go(("home", ["zone.home", "zone.city"])) == 0
+        assert await go(("City", ["zone.home", "zone.office", "zone.city"])) == 1
+
+    async def test_vague_position_is_not_a_visit(self, move: Any) -> None:
+        """Places on such a list were never visited, so they can't be left."""
+        go = await move("zone.home")
+        vague = ("City", ["zone.home", "zone.office", "zone.city"])
+        await go(self.AWAY)
+
+        assert await go(vague) == 0
+        assert await go(self.OFFICE) == 0
+        assert await go(vague) == 0
+        assert await go(self.AWAY) == 0
+
+    async def test_vague_position_with_another_spelling(self, move: Any) -> None:
+        """Apps name their own regions: "city" for the zone "City"."""
+        go = await move("zone.home")
+        vague = ("city", ["zone.home", "zone.office", "zone.city"])
+
+        assert await go(("home", ["zone.home", "zone.city"])) == 0
+        assert await go(vague) == 1
+        assert await go(("office", ["zone.office", "zone.city"])) == 0
+        assert await go(vague) == 0
+        assert await go(self.AWAY) == 0
+
+    async def test_position_arrives_after_the_name(self, move: Any) -> None:
+        """Name and position can be two messages; the first one counts."""
+        go = await move("zone.home")
+
+        assert await go(("home", ["zone.home", "zone.city"])) == 0
+        assert await go(("Work", ["zone.home", "zone.city"])) == 1
+        assert await go(("Work", ["zone.work"])) == 0
+
+    async def test_names_without_letters(self, hass: HomeAssistant, move: Any) -> None:
+        """Names are compared as they are, also emojis."""
+        go = await move("zone.city")
+        self.add_zone(hass, "zone.city", "🏙️", 0, 5000)
+        self.add_zone(hass, "zone.work", "💼", 0.5, 100)
+
+        assert await go(("🏙️", ["zone.city"])) == 0
+        assert await go(("💼", ["zone.work"])) == 1
+
+    async def test_the_name_counts_next_to_the_zone_list(self, move: Any) -> None:
+        """The position can be just outside the place a tracker reports."""
+        go = await move("zone.work")
+
+        assert await go(("Work", ["zone.city"])) == 0
+        assert await go(self.AWAY) == 1
+
+    async def test_passive_zone(self, hass: HomeAssistant, move: Any) -> None:
+        """A passive zone is never the state, so it can't be left."""
+        go = await move("zone.park")
+        self.add_zone(hass, "zone.park", "Park", 0.01, 1000, passive=True)
+
+        assert await go(("Office", ["zone.office", "zone.park", "zone.city"])) == 0
+        assert await go(("City", ["zone.park", "zone.city"])) == 0
+        assert await go(self.AWAY) == 0
 
 
 class TestNavigate:

@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **No more reminder when arriving at a place inside another one.** If you
+  picked a large zone, such as a city, going to a smaller zone inside it, such
+  as an office, counted as leaving. Now the reminder comes when you leave the
+  large zone itself. Leaving it straight from the smaller one, which was missed
+  until now, counts too.
+
 ## [v0.3.0] - 2026-12-06
 
 ### Added

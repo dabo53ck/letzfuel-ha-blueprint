@@ -105,7 +105,7 @@ which is from the evening the next-day price is announced until midnight
 
 | Input | Example |
 | --- | --- |
-| **When leaving: people or trackers** and **places** | You leave *Work*, or the car's tracker leaves *Home*. It counts whenever one of them leaves a place you picked, wherever it goes next. Arriving doesn't count, and without places this never triggers. |
+| **When leaving: people or trackers** and **places** | You leave *Work*, or the car's tracker leaves *Home*. It counts whenever one of them leaves a place you picked, wherever it goes next. Arriving doesn't count, nor does moving to a smaller place inside the one you picked (from *City* to *Office* in the city). Without places this never triggers. |
 | **When the car starts moving** | A binary sensor of your car integration that turns on while driving or with the ignition on. |
 | **At these times** | `19:00, 21:30`: evening times work for everyone who is at home by then. |
 
@@ -274,6 +274,12 @@ target for that fuel just never runs.
   **Also on a price-drop day** on, the tank is above the level you set, the
   helper is on, or the occasion didn't match (you left a place you didn't
   pick, or arrived somewhere; set times only count on "Refuel today").
+- **No reminder when leaving a place inside another one:** you picked only the
+  larger one. With a city picked, leaving an office in that city doesn't
+  count while you are still in the city; pick the office as well.
+- **A reminder when arriving at a place inside the one you picked:** the
+  smaller zone isn't completely inside the larger one. Move it or change a
+  radius under **Settings → Areas, labels & zones → Zones**.
 - **No "Price dropped today" at all:** the drop was smaller than the minimum
   difference in LëtzFuel HA's options.
 - **Reminders keep coming after refuelling:** set a fuel level or the
@@ -284,7 +290,7 @@ target for that fuel just never runs.
   times.
 - **Own actions never run:** **Fuels** or **Minimum change** filtered the
   event out, the new recommendation is not one of the states you picked, or
-  the target price is 0. Check the events in **Developer tools → Events**
+  the target price is 0. Check the events in **Settings → Tools → Events**
   (`letzfuel_ha_price_change_announced`, `letzfuel_ha_price_change_corrected`,
   `letzfuel_ha_price_changed`).
 - **No reminder, no "Recommendation changed" and no price target, or Home

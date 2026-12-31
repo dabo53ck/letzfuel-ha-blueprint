@@ -40,10 +40,10 @@ Import the blueprint from `main` (or from a branch through its blob URL) on a
 Home Assistant with LëtzFuel HA and create an automation.
 
 - **Own actions:** wait for an announcement, or fire the events by hand in
-  Developer tools → Events (`letzfuel_ha_price_change_announced` with a
+  Settings → Tools → Events (`letzfuel_ha_price_change_announced` with a
   `changes` list, see the integration's README for the payload).
 - **Reminder:** set `sensor.letzfuel_ha_refuel_recommendation` to
-  `refuel_today` in Developer tools → States (with the attributes
+  `refuel_today` in Settings → Tools → States (with the attributes
   `primary_fuel`, `today_price`, `tomorrow_price`, `potential_saving_full_tank`),
   then trigger an occasion, for example a time a minute ahead. Reloading the
   integration restores the real state.

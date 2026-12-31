@@ -85,7 +85,8 @@ blueprint:
           name: "When leaving: places"
           description: >-
             Leaving one of these counts, wherever the person or tracker goes
-            next. Arriving doesn't. Without places, leaving never reminds.
+            next. Arriving doesn't, and neither does moving to a smaller place
+            inside it. Without places, leaving never reminds.
           default: []
           selector:
             entity:
@@ -622,21 +623,51 @@ variables:
   reminder_states: "{{ ['refuel_today'] + (['price_dropped'] if reminder_price_dropped else []) }}"
   helper_entity: "{{ reminder_done_helper if reminder_done_helper is string else '' }}"
   level_entity: "{{ reminder_level_entity if reminder_level_entity is string else '' }}"
-  #: The place names a person or tracker has as its state while inside a zone.
-  zone_names: >-
-    {% set ns = namespace(v=[]) %}
-    {% for z in (reminder_zones or []) %}
-      {% set ns.v = ns.v + ['home' if z == 'zone.home' else (state_attr(z, 'friendly_name') or z)] %}
-    {% endfor %}
-    {{ ns.v }}
+  #: Really left one of the places: inside it before, no longer inside now. The
+  #: state is only the smallest zone someone is in, so an office inside a city
+  #: hides the city. A place therefore includes every zone that is completely
+  #: inside it, worked out from the zones themselves: the attribute `in_zones`
+  #: is missing, old or only roughly right on some trackers. It is only used
+  #: to stay quiet: after leaving the office, the city may still be on it.
+  left_place: >-
+    {% set ns = namespace(left=false) %}
+    {% if trigger.id == 'leave' and trigger.from_state is not none and trigger.to_state is not none %}
+      {% set before = trigger.from_state.state %}
+      {% set after = trigger.to_state.state %}
+      {% set after_zones = trigger.to_state.attributes.get('in_zones') or [] %}
+      {#- distance() answers in km or miles, a radius is in metres. One degree
+          along the equator (111319 m) gives the factor. #}
+      {% set metres = 111319.49 / distance(0, 0, 0, 1) %}
+      {% for z in (reminder_zones or []) %}
+        {% set name = 'home' if z == 'zone.home' else (state_attr(z, 'friendly_name') or z) %}
+        {% set place = namespace(inside=[], outside=[]) %}
+        {#- A passive zone is never the state, so leaving it can't be seen. #}
+        {% if state_attr(z, 'radius') is number and not is_state_attr(z, 'passive', true) %}
+          {% for s in states.zone if s.entity_id != z and s.attributes.radius is number %}
+            {% set s_name = ['home' if s.entity_id == 'zone.home' else s.name] %}
+            {% if distance(s, z) * metres + s.attributes.radius <= state_attr(z, 'radius') %}
+              {% set place.inside = place.inside + s_name %}
+            {% else %}
+              {% set place.outside = place.outside + s_name %}
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+        {#- Two zones can share a name: then it proves neither being inside
+            nor having left. #}
+        {% set names = [name] + (place.inside | reject('in', place.outside) | list) %}
+        {% set maybe_inside = after in place.inside or z in after_zones %}
+        {% if before in names and after not in names and (before == name or not maybe_inside) %}
+          {% set ns.left = true %}
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+    {{ ns.left }}
   #: The occasion itself fits: really left one of the places, really started
   #: moving, or a set time while it is "Refuel today" (not on a price-drop
   #: day: the integration sends its own morning reminder).
   occasion_ok: >-
     {% if trigger.id == 'leave' %}
-      {{ trigger.from_state is not none and trigger.to_state is not none
-         and trigger.from_state.state in zone_names
-         and trigger.to_state.state != trigger.from_state.state }}
+      {{ left_place }}
     {% elif trigger.id == 'time' %}
       {{ is_state(rec_entity, 'refuel_today') }}
     {% else %}
