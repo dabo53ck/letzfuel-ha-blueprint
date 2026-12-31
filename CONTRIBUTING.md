@@ -37,3 +37,9 @@ WSL or in a container.
 
 Existing automations store inputs by key. Renaming or removing one breaks every
 automation that uses it, so it needs a CHANGELOG entry and a migration note.
+
+## AI-assisted contributions
+
+AI help is welcome. Say in the pull request which tool you used and for what.
+You are responsible for every line you submit, so read and test it yourself.
+[AI-DECLARATION.md](AI-DECLARATION.md) describes how this project uses AI.
