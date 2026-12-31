@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.1-rc.1] - 2026-12-31
+
 ### Fixed
 
 - **No more reminder when arriving at a place inside another one.** If you
